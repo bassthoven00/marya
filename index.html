@@ -252,16 +252,30 @@
 
       banner.hidden = false;
 
+      if (isIOS) {
+        openBtn.className = "inapp-btn-secondary";
+        copyBtn.className = "inapp-btn-primary is-highlighted";
+      } else {
+        openBtn.className = "inapp-btn-primary is-highlighted";
+        copyBtn.className = "inapp-btn-secondary";
+      }
+
       openBtn.addEventListener("click", openInDefaultBrowser);
       copyBtn.addEventListener("click", copyCurrentLink);
 
       var ctaLink = document.querySelector(".cta-button");
       if (ctaLink) {
+        ctaLink.classList.add("is-disabled");
+        ctaLink.setAttribute("aria-disabled", "true");
+        ctaLink.setAttribute("tabindex", "-1");
+        ctaLink.removeAttribute("href");
+
         ctaLink.addEventListener("click", function (event) {
-          var rawHref = ctaLink.getAttribute("href") || "";
-          if (isAndroid && /^https?:\/\//i.test(rawHref)) {
-            event.preventDefault();
-            openUrlInDefaultBrowser(ctaLink.href);
+          event.preventDefault();
+          if (isIOS) {
+            showManualHint("Open in Safari first: tap Copy link above, or tap \u22ef \u2192 Open in browser.");
+          } else {
+            showManualHint("Please tap Open in browser above first.");
           }
         });
       }

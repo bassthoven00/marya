@@ -133,6 +133,23 @@ body {
   outline-offset: 4px;
 }
 
+.cta-button.is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  background: rgba(120, 114, 110, 0.25);
+  border-color: rgba(255, 255, 255, 0.22);
+  box-shadow: none;
+}
+
+.cta-button.is-disabled:hover {
+  background: rgba(120, 114, 110, 0.25);
+  border-color: rgba(255, 255, 255, 0.22);
+}
+
+.cta-button.is-disabled:active {
+  transform: none;
+}
+
 .inapp-banner[hidden] {
   display: none;
 }
@@ -215,6 +232,11 @@ body {
   color: #1c1516;
   padding: 10px 18px;
   font-weight: 600;
+}
+
+.inapp-btn-primary.is-highlighted {
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(243, 234, 232, 0.36), 0 6px 18px rgba(0, 0, 0, 0.35);
 }
 
 .inapp-btn-primary:hover {
