@@ -7,6 +7,18 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
+  <aside id="inapp-banner" class="inapp-banner" role="region" aria-label="Open in default browser" hidden>
+    <p id="inapp-message" class="inapp-message">
+      You're in the <strong id="inapp-app-name">Instagram</strong> browser. For the best experience, tap
+      <span id="inapp-menu-icon" class="inapp-dots" aria-hidden="true">&#8942;</span>, then
+      <strong>Open in browser</strong>.
+    </p>
+    <div class="inapp-actions">
+      <button id="open-browser-btn" class="inapp-btn-primary" type="button">Open in browser</button>
+      <button id="copy-link-btn" class="inapp-btn-secondary" type="button">Copy link</button>
+    </div>
+  </aside>
+
   <main class="landing">
     <div class="background" aria-hidden="true"></div>
     <div class="overlay" aria-hidden="true"></div>
@@ -19,8 +31,206 @@
       <h1 class="profile-name">Marya</h1>
 
       <!-- Change the href attribute below to set the button destination -->
-      <a class="cta-button" href="https://maryaskye.netlify.app/">Click Here</a>
+      <a class="cta-button" href="#">Click Here</a>
     </section>
   </main>
+
+  <script>
+    (function () {
+      var banner = document.getElementById("inapp-banner");
+      var messageEl = document.getElementById("inapp-message");
+      var openBtn = document.getElementById("open-browser-btn");
+      var copyBtn = document.getElementById("copy-link-btn");
+      if (!banner || !messageEl || !openBtn || !copyBtn) return;
+
+      var ua = navigator.userAgent || navigator.vendor || window.opera || "";
+      var isAndroid = /Android/i.test(ua);
+      var isIOS = /iPhone|iPad|iPod/i.test(ua) ||
+        (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
+      function detectInAppBrowser() {
+        var params = new URLSearchParams(window.location.search);
+        var forced = params.get("inapp");
+        if (forced) {
+          var map = {
+            instagram: "Instagram",
+            tiktok: "TikTok",
+            facebook: "Facebook",
+            messenger: "Messenger",
+            snapchat: "Snapchat",
+            twitter: "X",
+            linkedin: "LinkedIn",
+            generic: "in-app"
+          };
+          return {
+            isInApp: true,
+            appName: map[forced.toLowerCase()] || forced
+          };
+        }
+
+        var rules = [
+          { name: "Instagram", regex: /Instagram/i },
+          { name: "TikTok", regex: /TikTok|BytedanceWebview|musical_ly/i },
+          { name: "Messenger", regex: /FBAN\/Messenger|FB_IAB.*Messenger|Orca-Android/i },
+          { name: "Facebook", regex: /FBAN|FBAV|FB_IAB/i },
+          { name: "Snapchat", regex: /Snapchat/i },
+          { name: "X", regex: /Twitter/i },
+          { name: "LinkedIn", regex: /LinkedInApp/i },
+          { name: "Pinterest", regex: /Pinterest/i },
+          { name: "Line", regex: /Line\//i },
+          { name: "WeChat", regex: /MicroMessenger/i },
+          { name: "Threads", regex: /Barcelona/i }
+        ];
+
+        for (var i = 0; i < rules.length; i++) {
+          if (rules[i].regex.test(ua)) {
+            return { isInApp: true, appName: rules[i].name };
+          }
+        }
+
+        if (isAndroid && /;\s*wv\)/i.test(ua)) {
+          return { isInApp: true, appName: "in-app" };
+        }
+
+        if (
+          isIOS &&
+          /AppleWebKit/i.test(ua) &&
+          !/Safari\//i.test(ua) &&
+          !/CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(ua)
+        ) {
+          return { isInApp: true, appName: "in-app" };
+        }
+
+        return { isInApp: false, appName: "" };
+      }
+
+      function getCleanUrl() {
+        var url = new URL(window.location.href);
+        url.searchParams.delete("inapp");
+        return url.toString();
+      }
+
+      function showManualHint() {
+        banner.classList.remove("is-hinting");
+        void banner.offsetWidth;
+        banner.classList.add("is-hinting");
+      }
+
+      function openUrlInDefaultBrowser(targetUrl) {
+        if (isAndroid) {
+          var scheme = window.location.protocol.replace(":", "") || "https";
+          var withoutScheme = targetUrl.replace(/^https?:\/\//i, "");
+          var intentUrl =
+            "intent://" +
+            withoutScheme +
+            "#Intent;scheme=" +
+            scheme +
+            ";action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;end";
+          window.location.href = intentUrl;
+
+          setTimeout(function () {
+            if (!document.hidden) showManualHint();
+          }, 700);
+          return;
+        }
+
+        if (isIOS) {
+          var safariUrl = targetUrl.replace(/^http(s?):\/\//i, "x-safari-http$1://");
+          window.location.href = safariUrl;
+
+          setTimeout(function () {
+            if (!document.hidden) {
+              window.open(targetUrl, "_blank", "noopener,noreferrer");
+              showManualHint();
+            }
+          }, 600);
+          return;
+        }
+
+        window.open(targetUrl, "_blank", "noopener,noreferrer");
+      }
+
+      function openInDefaultBrowser() {
+        openUrlInDefaultBrowser(getCleanUrl());
+      }
+
+      function copyCurrentLink() {
+        var targetUrl = getCleanUrl();
+        var setCopiedState = function () {
+          copyBtn.textContent = "Copied!";
+          setTimeout(function () {
+            copyBtn.textContent = "Copy link";
+          }, 2000);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(targetUrl).then(setCopiedState).catch(function () {
+            fallbackCopy(targetUrl, setCopiedState);
+          });
+        } else {
+          fallbackCopy(targetUrl, setCopiedState);
+        }
+      }
+
+      function fallbackCopy(text, onSuccess) {
+        var input = document.createElement("textarea");
+        input.value = text;
+        input.setAttribute("readonly", "");
+        input.style.position = "fixed";
+        input.style.opacity = "0";
+        document.body.appendChild(input);
+        input.select();
+        try {
+          if (document.execCommand("copy")) onSuccess();
+        } finally {
+          document.body.removeChild(input);
+        }
+      }
+
+      var detection = detectInAppBrowser();
+      if (!detection.isInApp) return;
+
+      var menuDots = isIOS ? "\u22ef" : "\u22ee";
+      var article = detection.appName === "in-app" ? "an" : "the";
+      messageEl.textContent = "";
+      messageEl.appendChild(document.createTextNode("You\u2019re in " + article + " "));
+
+      var strongApp = document.createElement("strong");
+      strongApp.textContent = detection.appName;
+      messageEl.appendChild(strongApp);
+
+      messageEl.appendChild(document.createTextNode(" browser. For the best experience, tap "));
+
+      var dotsSpan = document.createElement("span");
+      dotsSpan.className = "inapp-dots";
+      dotsSpan.setAttribute("aria-hidden", "true");
+      dotsSpan.textContent = menuDots;
+      messageEl.appendChild(dotsSpan);
+
+      messageEl.appendChild(document.createTextNode(", then "));
+
+      var strongOpen = document.createElement("strong");
+      strongOpen.textContent = "Open in browser";
+      messageEl.appendChild(strongOpen);
+
+      messageEl.appendChild(document.createTextNode("."));
+
+      banner.hidden = false;
+
+      openBtn.addEventListener("click", openInDefaultBrowser);
+      copyBtn.addEventListener("click", copyCurrentLink);
+
+      var ctaLink = document.querySelector(".cta-button");
+      if (ctaLink) {
+        ctaLink.addEventListener("click", function (event) {
+          var rawHref = ctaLink.getAttribute("href") || "";
+          if (/^https?:\/\//i.test(rawHref)) {
+            event.preventDefault();
+            openUrlInDefaultBrowser(ctaLink.href);
+          }
+        });
+      }
+    })();
+  </script>
 </body>
 </html>
