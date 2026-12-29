@@ -245,6 +245,17 @@ body {
   outline-offset: 2px;
 }
 
+.inapp-hint[hidden] {
+  display: none;
+}
+
+.inapp-hint {
+  margin-top: 10px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: #f3eae8;
+}
+
 /* Desktop / wider landscape viewports */
 @media (min-width: 768px) {
   .background {
